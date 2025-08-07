@@ -68,6 +68,10 @@ script, to include the name of the wrapper script in the output file.
 Equivalent to the `--default-index` command-line argument. If set, uv will use
 this URL as the default index when searching for packages.
 
+### `UV_DEV`
+
+Equivalent to the `--dev` command-line option (alias for `--group dev`). If set to a truthy value, include the development dependency group by default when running in a project.
+
 ### `UV_DOWNLOAD_URL`
 
 The URL from which to download uv using the standalone installer. By default, installs from
@@ -248,6 +252,10 @@ cache for any operations.
 Equivalent to the `--no-config` command-line argument. If set, uv will not read
 any configuration files from the current directory, parent directories, or user configuration
 directories.
+
+### `UV_NO_DEV`
+
+Equivalent to the `--no-dev` command-line option (alias for `--no-group dev`). If set to a truthy value, exclude the development dependency group by default when running in a project.
 
 ### `UV_NO_EDITABLE`
 

@@ -1059,6 +1059,66 @@ fn sync_legacy_non_project_dev_dependencies() -> Result<()> {
     Ok(())
 }
 
+/// Support `UV_NO_DEV=1 uv sync` to exclude dev dependencies.
+#[test]
+fn sync_legacy_non_project_dev_dependencies_env_no_dev() -> Result<()> {
+    let context = TestContext::new("3.12");
+
+    let pyproject_toml = context.temp_dir.child("pyproject.toml");
+    pyproject_toml.write_str(
+        r#"
+        [tool.uv]
+        dev-dependencies = ["anyio>3", "requests[socks]", "typing-extensions ; sys_platform == ''"]
+
+        [tool.uv.workspace]
+        members = ["child"]
+        "#,
+    )?;
+    context
+        .temp_dir
+        .child("src")
+        .child("albatross")
+        .child("__init__.py")
+        .touch()?;
+
+    let child = context.temp_dir.child("child");
+    let pyproject_toml = child.child("pyproject.toml");
+    pyproject_toml.write_str(
+        r#"
+        [project]
+        name = "child"
+        version = "0.1.0"
+        requires-python = ">=3.12"
+        dependencies = ["iniconfig>=1"]
+
+        [build-system]
+        requires = ["hatchling"]
+        build-backend = "hatchling.build"
+        "#,
+    )?;
+    child
+        .child("src")
+        .child("child")
+        .child("__init__.py")
+        .touch()?;
+
+    // Syncing with `UV_NO_DEV=1` should omit all dependencies except `iniconfig`.
+    uv_snapshot!(context.filters(), context.sync().env(EnvVars::UV_NO_DEV, "1"), @r"
+    success: true
+    exit_code: 0
+    ----- stdout -----
+
+    ----- stderr -----
+    Resolved 11 packages in [TIME]
+    Prepared 2 packages in [TIME]
+    Installed 2 packages in [TIME]
+     + child==0.1.0 (from file://[TEMP_DIR]/child)
+     + iniconfig==2.0.0
+    ");
+
+    Ok(())
+}
+
 /// Sync development dependencies in a (legacy) non-project workspace root with `--frozen`.
 #[test]
 fn sync_legacy_non_project_frozen() -> Result<()> {
